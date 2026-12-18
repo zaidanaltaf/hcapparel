@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int           @id @default(autoincrement())
+  name           String
+  email          String        @unique
+  phone          String
+  passwordHash   String
+  role           String        @default("CUSTOMER") // CUSTOMER | ADMIN
+  defaultAddress String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  orders         Order[]
+  drafts         DesignDraft[]
+}
+
+model Product {
+  id              Int      @id @default(autoincrement())
+  slug            String   @unique
+  name            String
+  kind            String
+  productType     String   // tshirt | hoodie
+  fit             Float    @default(1.0)
+  defaultColor    String   @default("#19170F")
+  defaultMaterial String   @default("combed30s")
+  basePrice       Int
+  description     String
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Material {
+  id             Int     @id @default(autoincrement())
+  code           String  @unique
+  label          String
+  extraPrice     Int     @default(0)
+  supportedTypes String  @default("tshirt,hoodie")
+  description    String  @default("")
+  isActive       Boolean @default(true)
+}
+
+model DesignDraft {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  productType     String
+  fit             Float
+  color           String
+  materialCode    String
+  size            String
+  designJson      String
+  frontPreviewUrl String?
+  backPreviewUrl  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Order {
+  id              Int              @id @default(autoincrement())
+  orderCode       String           @unique
+  userId          Int
+  user            User             @relation(fields: [userId], references: [id])
+  recipientName   String
+  recipientPhone  String
+  shippingAddress String
+  shippingMethod  String
+  shippingCost    Int              @default(0)
+  subtotal        Int
+  totalAmount     Int
+  paymentMethod   String           // TRANSFER_BANK | PAYMENT_GATEWAY
+  paymentStatus   String           @default("UNPAID") // UNPAID | PENDING_VERIFICATION | PAID | REJECTED
+  paymentProofUrl String?
+  gatewayRef      String?
+  paidAt          DateTime?
+  status          String           @default("Menunggu Pembayaran")
+  trackingNumber  String?
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  items           OrderItem[]
+  statusLogs      OrderStatusLog[]
+}
+
+model OrderItem {
+  id                 Int     @id @default(autoincrement())
+  orderId            Int
+  order              Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productType        String
+  productName        String
+  fit                Float
+  fitLabel           String
+  color              String
+  colorName          String
+  materialCode       String
+  materialLabel      String
+  size               String
+  qty                Int
+  unitPrice          Int
+  lineTotal          Int
+  frontElementsCount Int     @default(0)
+  backElementsCount  Int     @default(0)
+  designJson         String
+  frontPreviewUrl    String?
+  backPreviewUrl     String?
+  frontPrintUrl      String?
+  backPrintUrl       String?
+}
+
+model OrderStatusLog {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  changedBy String
+  createdAt DateTime @default(now())
+}
